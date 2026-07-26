@@ -8,11 +8,22 @@ import 'dform_scope.dart';
 import 'form_mapper.dart';
 import 'form_parse.dart';
 
+/// 自定义表单布局生成器（对应 2.x FormChildBuilder）。
+///
+/// 返回 null 时回退到默认字段列表；
+/// [customComponent] 为预留扩展位（自定义表单类型），当前恒为 null。
+typedef DFormChildBuilder = Widget? Function(
+    List<FormItem> formItems, String? customComponent);
+
 /// 动态表单容器。
 ///
 /// 数据来源二选一：
 /// * [items]：外部已解析好的 [FormItem] 集合；
 /// * [jsonSchema] + [dataSchema]：原始 Schema 串，经 [parse] 解析。
+///
+/// 也可不传任何 Schema，仅通过 [builder] 自定义布局并直接摆放
+/// 字段组件（单独使用组件，对应 2.x `DynamicForm(builder:)` 用法），
+/// 字段仍可通过 [controller] 统一取值/赋值/校验。
 ///
 /// 加载管线：解析 -> 权限重写 -> preprocess 钩子 -> 初值注入 -> 渲染。
 class DForm extends StatefulWidget {
@@ -31,6 +42,7 @@ class DForm extends StatefulWidget {
     this.padding,
     this.physics,
     this.preprocess,
+    this.builder,
     this.fieldValueUpdateListener,
     this.loadingBuilder,
     this.emptyBuilder,
@@ -74,6 +86,9 @@ class DForm extends StatefulWidget {
 
   ///渲染前的字段集合加工钩子（过滤、追加、重排）
   final List<FormItem> Function(List<FormItem> items)? preprocess;
+
+  ///自定义表单布局（直接摆放字段组件），返回 null 回退默认字段列表
+  final DFormChildBuilder? builder;
 
   ///任意字段值变化回调
   final FieldValueListener? fieldValueUpdateListener;
@@ -197,14 +212,17 @@ class DFormState extends State<DForm> {
             ),
           );
     }
-    final children = _buildChildren(_items);
-    if (children.isEmpty) {
-      return widget.emptyBuilder?.call(context) ?? const SizedBox.shrink();
+    Widget? body = widget.builder?.call(_items, null);
+    if (body == null) {
+      final children = _buildChildren(_items);
+      if (children.isEmpty) {
+        return widget.emptyBuilder?.call(context) ?? const SizedBox.shrink();
+      }
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      );
     }
-    Widget body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
     if (widget.scrollable) {
       body = SingleChildScrollView(
         padding: widget.padding,
