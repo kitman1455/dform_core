@@ -1,0 +1,20 @@
+name: dform_core
+description: Schema-driven dynamic form engine for Flutter, with composition-based fields, unified theme management and reactive field linkage.
+version: 1.0.0-dev.1
+repository: https://gitee.com/kitman/dform_core.git
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  expressions: ^0.2.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:

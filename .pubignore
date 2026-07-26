@@ -1,0 +1,17 @@
+build/
+.dart_tool/
+.packages
+pubspec.lock
+**/doc/api/
+*.log
+.DS_Store
+*.iml
+.idea/
+.vscode/
+publish.bat
+upgrade.bat
+upgrade.sh
+windows/
+example/pubspec.lock
+example/.dart_tool/
+example/build/

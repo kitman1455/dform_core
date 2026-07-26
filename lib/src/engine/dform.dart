@@ -1,0 +1,241 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import '../model/form_item.dart';
+import 'dform_controller.dart';
+import 'dform_scope.dart';
+import 'form_mapper.dart';
+import 'form_parse.dart';
+
+/// 动态表单容器。
+///
+/// 数据来源二选一：
+/// * [items]：外部已解析好的 [FormItem] 集合；
+/// * [jsonSchema] + [dataSchema]：原始 Schema 串，经 [parse] 解析。
+///
+/// 加载管线：解析 -> 权限重写 -> preprocess 钩子 -> 初值注入 -> 渲染。
+class DForm extends StatefulWidget {
+  const DForm({
+    super.key,
+    this.items,
+    this.jsonSchema,
+    this.dataSchema,
+    this.data,
+    this.controller,
+    this.mapperFactory,
+    this.parse = const DefaultParse(),
+    this.permissions,
+    this.editable = true,
+    this.scrollable = true,
+    this.padding,
+    this.physics,
+    this.preprocess,
+    this.fieldValueUpdateListener,
+    this.loadingBuilder,
+    this.emptyBuilder,
+  });
+
+  ///外部已解析的字段集合（优先于 [jsonSchema]）
+  final List<FormItem>? items;
+
+  ///样式 Json（Formily 风格协议）
+  final String? jsonSchema;
+
+  ///数据 Json（name -> value 扁平键值对）
+  final String? dataSchema;
+
+  ///附加初始数据（覆盖 [dataSchema] 中的同名值）
+  final Map<String, dynamic>? data;
+
+  ///表单控制器
+  final DFormController? controller;
+
+  ///自定义组件映射工厂，未识别的类型级联到 [DefaultMapperFactory]
+  final MapperFactory? mapperFactory;
+
+  ///Schema 解析器
+  final FormParse parse;
+
+  ///字段权限集合
+  final List<FormItemPermission>? permissions;
+
+  ///表单整体是否可编辑
+  final bool editable;
+
+  ///是否内置滚动容器
+  final bool scrollable;
+
+  ///内边距
+  final EdgeInsets? padding;
+
+  ///滚动物理效果
+  final ScrollPhysics? physics;
+
+  ///渲染前的字段集合加工钩子（过滤、追加、重排）
+  final List<FormItem> Function(List<FormItem> items)? preprocess;
+
+  ///任意字段值变化回调
+  final FieldValueListener? fieldValueUpdateListener;
+
+  ///加载中占位
+  final WidgetBuilder? loadingBuilder;
+
+  ///空表单占位
+  final WidgetBuilder? emptyBuilder;
+
+  @override
+  State<DForm> createState() => DFormState();
+}
+
+class DFormState extends State<DForm> {
+  final DFormScopeState _scope = DFormScopeState();
+
+  static const MapperFactory _defaultFactory = DefaultMapperFactory();
+
+  List<FormItem> _items = [];
+  bool _loading = true;
+  int _generation = 0;
+
+  ///加载令牌：旧的异步解析结果不覆盖新一轮（修复 2.x 竞态）
+  int _loadToken = 0;
+
+  DFormScopeState get scope => _scope;
+
+  @override
+  void initState() {
+    super.initState();
+    _scope.editable = widget.editable;
+    _scope.onAnyValueChanged = widget.fieldValueUpdateListener;
+    widget.controller?.attach(_scope, context);
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(DForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.detach();
+      widget.controller?.attach(_scope, context);
+    }
+    _scope.editable = widget.editable;
+    _scope.onAnyValueChanged = widget.fieldValueUpdateListener;
+    if (oldWidget.jsonSchema != widget.jsonSchema ||
+        oldWidget.dataSchema != widget.dataSchema ||
+        !identical(oldWidget.items, widget.items)) {
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?.detach();
+    _scope.hostContext = null;
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final token = ++_loadToken;
+    setState(() => _loading = true);
+
+    List<FormItem> items;
+    if (widget.items != null) {
+      items = widget.items!;
+    } else {
+      items = await widget.parse.parse(widget.jsonSchema, widget.dataSchema);
+    }
+    if (!mounted || token != _loadToken) {
+      return;
+    }
+
+    // 初值：dataSchema 打底，data 覆盖
+    final result = <String, dynamic>{};
+    final dataSchema = widget.dataSchema;
+    if (dataSchema != null && dataSchema.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(dataSchema);
+        if (decoded is Map) {
+          result.addAll(decoded.cast<String, dynamic>());
+        }
+      } catch (_) {
+        // 脏数据不阻断渲染
+      }
+    }
+    final data = widget.data;
+    if (data != null) {
+      result.addAll(data);
+    }
+
+    // 权限重写（单通道：仅此处生效，Schema 显式 pattern 优先）
+    for (final item in flattenFormItems(items)) {
+      item.resolveWithPermission(widget.permissions);
+    }
+
+    final processed = widget.preprocess?.call(items) ?? items;
+
+    setState(() {
+      _scope.reset();
+      _scope.savedResult.addAll(result);
+      _items = processed;
+      _generation++;
+      _loading = false;
+    });
+  }
+
+  ///重新加载表单
+  Future<void> reload() => _load();
+
+  @override
+  Widget build(BuildContext context) {
+    _scope.hostContext = context;
+    if (_loading) {
+      return widget.loadingBuilder?.call(context) ??
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: CircularProgressIndicator(),
+            ),
+          );
+    }
+    final children = _buildChildren(_items);
+    if (children.isEmpty) {
+      return widget.emptyBuilder?.call(context) ?? const SizedBox.shrink();
+    }
+    Widget body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+    if (widget.scrollable) {
+      body = SingleChildScrollView(
+        padding: widget.padding,
+        physics: widget.physics,
+        child: body,
+      );
+    } else if (widget.padding != null) {
+      body = Padding(padding: widget.padding!, child: body);
+    }
+    return DFormScope(scope: _scope, generation: _generation, child: body);
+  }
+
+  List<Widget> _buildChildren(List<FormItem> items) {
+    final widgets = <Widget>[];
+    for (final item in items) {
+      if (item.hidden) {
+        continue;
+      }
+      final children = item.children;
+      if (item.isLayout || (children != null && children.isNotEmpty)) {
+        widgets.addAll(_buildChildren(children ?? const []));
+        continue;
+      }
+      final child = widget.mapperFactory?.mapperWidget(item) ??
+          _defaultFactory.mapperWidget(item);
+      if (child != null) {
+        widgets.add(
+          KeyedSubtree(key: ValueKey('${_generation}_${item.name}'), child: child),
+        );
+      }
+    }
+    return widgets;
+  }
+}
