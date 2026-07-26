@@ -44,6 +44,14 @@ abstract class DFormInteractions {
     DateTime? last,
   });
 
+  ///日期范围选择
+  Future<DateTimeRange?> pickDateRange(
+    BuildContext context, {
+    DateTimeRange? initial,
+    DateTime? first,
+    DateTime? last,
+  });
+
   ///时间选择
   Future<TimeOfDay?> pickTime(BuildContext context, {TimeOfDay? initial});
 }
@@ -192,6 +200,21 @@ class DefaultDFormInteractions extends DFormInteractions {
     return showDatePicker(
       context: context,
       initialDate: initial ?? DateTime.now(),
+      firstDate: first ?? DateTime(1900),
+      lastDate: last ?? DateTime(2100),
+    );
+  }
+
+  @override
+  Future<DateTimeRange?> pickDateRange(
+    BuildContext context, {
+    DateTimeRange? initial,
+    DateTime? first,
+    DateTime? last,
+  }) {
+    return showDateRangePicker(
+      context: context,
+      initialDateRange: initial,
       firstDate: first ?? DateTime(1900),
       lastDate: last ?? DateTime(2100),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../fields/date_range_field.dart';
 import '../fields/date_time_field.dart';
 import '../fields/select_fields.dart';
 import '../fields/switch_field.dart';
@@ -34,6 +35,12 @@ class DefaultMapperFactory extends MapperFactory {
       case ComponentType.remark:
         return DFormTextAreaField(formItem: formItem);
       case ComponentType.datePicker:
+        final type = formItem.componentProps?[ComponentProps.type];
+        if (type == DatePickerType.dateRange ||
+            type == DatePickerType.dateTimeRange) {
+          return DFormDateRangeField(formItem: formItem);
+        }
+        return DFormDateTimeField(formItem: formItem);
       case ComponentType.timePicker:
       case ComponentType.yiTimeDate:
         return DFormDateTimeField(formItem: formItem);

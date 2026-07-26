@@ -17,6 +17,7 @@ class DFormStrings {
     this.confirm = '确定',
     this.cancel = '取消',
     this.emptyPlaceholder = '',
+    this.rangeSeparator = '至',
   });
 
   final String pleaseInputTemplate;
@@ -33,6 +34,9 @@ class DFormStrings {
 
   ///只读空值占位
   final String emptyPlaceholder;
+
+  ///范围值展示分隔符（开始至结束）
+  final String rangeSeparator;
 
   String pleaseInput(String title) =>
       pleaseInputTemplate.replaceAll('{title}', title);
