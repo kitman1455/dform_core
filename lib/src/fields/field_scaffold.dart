@@ -71,6 +71,8 @@ class DFormFieldScaffold extends StatelessWidget {
 
     final error = errorText;
     Widget result = Container(
+      // 纵向布局时 Column 会收缩包裹内容，显式撑满行宽保持背景/分割线对齐
+      width: double.infinity,
       color: theme.backgroundColor,
       padding: theme.fieldPadding,
       child: Column(

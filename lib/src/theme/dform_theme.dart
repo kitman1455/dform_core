@@ -18,6 +18,11 @@ class DFormStrings {
     this.cancel = '取消',
     this.emptyPlaceholder = '',
     this.rangeSeparator = '至',
+    this.appendItem = '新增',
+    this.tipsTitle = '提示',
+    this.removeConfirm = '确定移除？',
+    this.maxItemsTemplate = '最多只能添加{count}个',
+    this.minItemsTemplate = '{title}最少要有{count}个',
   });
 
   final String pleaseInputTemplate;
@@ -38,6 +43,21 @@ class DFormStrings {
   ///范围值展示分隔符（开始至结束）
   final String rangeSeparator;
 
+  ///嵌套列表新增按钮文案
+  final String appendItem;
+
+  ///确认框默认标题
+  final String tipsTitle;
+
+  ///嵌套列表移除确认文案
+  final String removeConfirm;
+
+  ///嵌套列表数量上限提示模板
+  final String maxItemsTemplate;
+
+  ///嵌套列表数量下限提示模板
+  final String minItemsTemplate;
+
   String pleaseInput(String title) =>
       pleaseInputTemplate.replaceAll('{title}', title);
 
@@ -55,6 +75,13 @@ class DFormStrings {
 
   String exceedSelectLimit(int count) =>
       exceedSelectLimitTemplate.replaceAll('{count}', '$count');
+
+  String maxItems(int count) =>
+      maxItemsTemplate.replaceAll('{count}', '$count');
+
+  String minItems(String title, int count) => minItemsTemplate
+      .replaceAll('{title}', title)
+      .replaceAll('{count}', '$count');
 }
 
 /// dform 主题（[ThemeExtension]）。

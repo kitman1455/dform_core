@@ -29,6 +29,7 @@ export 'src/fields/date_range_field.dart';
 export 'src/fields/date_time_field.dart';
 export 'src/fields/field_host.dart';
 export 'src/fields/field_scaffold.dart';
+export 'src/fields/nested_form_fields.dart';
 export 'src/fields/select_fields.dart';
 export 'src/fields/switch_field.dart';
 export 'src/fields/text_fields.dart';

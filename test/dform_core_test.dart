@@ -178,6 +178,23 @@ void main() {
       optionalBinding.dispose();
     });
 
+    test('空值时注入校验器仍执行（嵌套级联校验依赖此行为）', () {
+      final scope = DFormScopeState();
+      final binding = DFormFieldBinding<String>(
+        formItem: FormItem(name: 'e', title: '备注'),
+        config: const DFormFieldConfig<String>(
+          validators: [_FailOnEmptyValidator()],
+        ),
+      );
+      binding.attach(scope);
+      // 值为空、字段非必填，注入校验器也不被短路
+      expect(binding.validate(), isFalse);
+      expect(binding.errorText, 'empty');
+      binding.didChange('x');
+      expect(binding.validate(), isTrue);
+      binding.dispose();
+    });
+
     test('联动：依赖字段变化驱动表达式求值，异常不抛出', () {
       final scope = DFormScopeState();
       final total = DFormFieldBinding<String>(
@@ -206,4 +223,13 @@ void main() {
       total.dispose();
     });
   });
+}
+
+///空值即失败的校验器：验证校验器不再被空值短路
+class _FailOnEmptyValidator extends FormValidator<String> {
+  const _FailOnEmptyValidator();
+
+  @override
+  String? validate(String? value, FormItem item, DFormStrings strings) =>
+      isEmptyFormValue(value) ? 'empty' : null;
 }

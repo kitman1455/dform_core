@@ -191,7 +191,8 @@ class DFormFieldBinding<T> extends ChangeNotifier {
 
   ///同步校验：必填 + 注入的校验器。
   ///
-  ///与 2.x 不同：非必填字段填写了内容时，注入的格式校验器同样执行。
+  ///与 2.x 不同：非必填字段的注入校验器同样执行（空值是否放行
+  ///由校验器自行判断），保证嵌套子表单等级联校验器在空项时也能级联。
   bool validate() {
     final strings = _scope?.strings ?? const DFormStrings();
     String? error;
@@ -199,7 +200,7 @@ class DFormFieldBinding<T> extends ChangeNotifier {
       error = null;
     } else if (formItem.require && isEmptyFormValue(savedValue)) {
       error = strings.cannotBeEmpty(formItem.titleWithoutColon);
-    } else if (!isEmptyFormValue(savedValue)) {
+    } else {
       for (final validator in config.validators) {
         error = validator.validate(_value, formItem, strings);
         if (error != null) {

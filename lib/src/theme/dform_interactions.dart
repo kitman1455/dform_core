@@ -19,6 +19,35 @@ abstract class DFormInteractions {
   ///轻提示（校验失败等）
   void showMessage(BuildContext context, String message);
 
+  ///确认框（嵌套列表移除等），确认返回 true。
+  ///
+  ///提供默认实现，上层可覆写接入自有弹窗。
+  Future<bool> confirm(
+    BuildContext context, {
+    String? title,
+    required String message,
+  }) async {
+    final strings = DFormThemeData.of(context).strings;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title ?? strings.tipsTitle),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(strings.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(strings.confirm),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
+
   ///单选选择器，返回选中项；取消返回 null
   Future<RadioItem?> pickSingle(
     BuildContext context, {
