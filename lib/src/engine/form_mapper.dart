@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../fields/content_field.dart';
 import '../fields/date_range_field.dart';
 import '../fields/date_time_field.dart';
 import '../fields/select_fields.dart';
@@ -25,6 +26,11 @@ class DefaultMapperFactory extends MapperFactory {
 
   @override
   Widget? mapperWidget(FormItem formItem) {
+    // 纯展示内容（x-content）：显式 Content 组件，或无组件但有 x-content
+    if (formItem.component == ComponentType.content ||
+        (formItem.component == null && formItem.content != null)) {
+      return DFormContentField(formItem: formItem);
+    }
     switch (formItem.component) {
       case ComponentType.input:
         return DFormTextField(formItem: formItem);
@@ -45,7 +51,19 @@ class DefaultMapperFactory extends MapperFactory {
       case ComponentType.yiTimeDate:
         return DFormDateTimeField(formItem: formItem);
       case ComponentType.radioGroup:
+        return DFormSingleSelectField(formItem: formItem);
       case ComponentType.select:
+        // 2.x Select 支持 multiple：多选时保存为逗号拼接串，与 2.x 协议一致
+        final multiple =
+            formItem.componentProps?[ComponentProps.multiple] == true;
+        final limit = formItem.componentProps?[ComponentProps.multipleLimit] ??
+            formItem.componentProps?[ComponentProps.limitCount];
+        if (multiple && limit != 1) {
+          return DFormMultiSelectField(
+            formItem: formItem,
+            joinSavedValue: true,
+          );
+        }
         return DFormSingleSelectField(formItem: formItem);
       case ComponentType.checkBoxGroup:
         return DFormMultiSelectField(formItem: formItem);

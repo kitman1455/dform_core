@@ -29,6 +29,7 @@ class DFormSwitchField extends StatelessWidget {
         return DFormFieldScaffold(
           formItem: formItem,
           errorText: binding.errorText,
+          warningText: binding.warningText,
           content: const SizedBox.shrink(),
           trailing: Switch(
             value: binding.value ?? false,

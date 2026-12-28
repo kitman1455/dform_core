@@ -1,5 +1,6 @@
 import 'constants.dart';
 import 'form_reaction.dart';
+import 'validator_rule.dart';
 
 /// 选项数据异步加载器（对应 2.x 的 `SinglePickRepo`）。
 typedef OptionsLoader = Future<List<RadioItem>?> Function();
@@ -52,6 +53,15 @@ class FormItem {
 
   dynamic defaultValue;
 
+  /// `x-validator` 校验规则集（对齐 Formily 协议）
+  List<ValidatorRule>? validatorRules;
+
+  /// `x-content` 纯展示内容（无输入控件）
+  dynamic content;
+
+  /// `x-value` 静态值（无已保存值时作为初值）
+  dynamic staticValue;
+
   ///运行时挂载的扩展对象（选项缓存、选项加载器等），与协议原文隔离
   final Map<String, Object?> runtimeExtras = {};
 
@@ -69,6 +79,9 @@ class FormItem {
     this.required = false,
     this.reaction,
     this.defaultValue,
+    this.validatorRules,
+    this.content,
+    this.staticValue,
     this.children,
   });
 
@@ -77,18 +90,48 @@ class FormItem {
     originalJsonMap = json is Map ? json : null;
     component = map['x-component'] as String?;
     decorator = map['x-decorator'] as String?;
-    display = map['x-display'] as String?;
+    display = (map['x-display'] as String?) ?? _normalizeDisplay(map);
     name = map['name'] as String?;
-    pattern = map['x-pattern'] as String?;
+    pattern = (map['x-pattern'] as String?) ?? _normalizePattern(map);
     componentProps = map['x-component-props'] as Map?;
     type = map['type'] as String?;
     title = map['title'] as String?;
     index = map['x-index'] as int?;
     defaultValue = map['default'];
-    required = _normalizeRequired(map['required'], componentProps);
+    content = map['x-content'];
+    staticValue = map['x-value'];
+    validatorRules = ValidatorRule.parse(map['x-validator']);
+    required = _normalizeRequired(map['required'], componentProps) ||
+        (validatorRules?.any((rule) => rule.required == true) ?? false);
     reaction = map['x-reactions'] != null
         ? FormReaction.fromJson(map['x-reactions'])
         : null;
+  }
+
+  /// `x-hidden` / `x-visible` 归一化为 display（显式 `x-display` 优先）
+  static String? _normalizeDisplay(Map map) {
+    if (map['x-hidden'] == true) {
+      return FormDisplay.hidden;
+    }
+    if (map['x-visible'] == false) {
+      return FormDisplay.hidden;
+    }
+    return null;
+  }
+
+  /// `x-disabled` / `x-read-only` / `x-editable` / `x-read-pretty` 归一化为 pattern
+  /// （显式 `x-pattern` 优先）
+  static String? _normalizePattern(Map map) {
+    if (map['x-read-pretty'] == true) {
+      return FormPattern.readPretty;
+    }
+    if (map['x-disabled'] == true) {
+      return FormPattern.disabled;
+    }
+    if (map['x-read-only'] == true || map['x-editable'] == false) {
+      return FormPattern.readOnly;
+    }
+    return null;
   }
 
   static bool _normalizeRequired(dynamic raw, Map? componentProps) {
@@ -111,17 +154,33 @@ class FormItem {
       'required': required,
       'default': defaultValue,
       'x-reactions': reaction?.toJson(),
+      'x-validator': validatorRules?.map((rule) => rule.toJson()).toList(),
+      'x-content': content,
+      'x-value': staticValue,
     };
   }
 
-  ///是否只读
+  ///是否只读（显式 readOnly）
   bool get readOnly => pattern == FormPattern.readOnly;
+
+  ///是否禁用态（展示值、不可编辑）
+  bool get disabled => pattern == FormPattern.disabled;
+
+  ///是否详情态（只读展示组件语义）
+  bool get readPretty => pattern == FormPattern.readPretty;
 
   ///是否可编辑（pattern 缺省视为可编辑）
   bool get editable => pattern == FormPattern.editable || pattern == null;
 
-  ///是否隐藏
-  bool get hidden => display == FormDisplay.hidden;
+  ///是否隐藏（hidden 与 none 均不渲染）
+  bool get hidden =>
+      display == FormDisplay.hidden || display == FormDisplay.none;
+
+  ///是否显式 none（不渲染组件实例）
+  bool get displayNone => display == FormDisplay.none;
+
+  ///是否存在静态值（x-value）
+  bool get hasStaticValue => staticValue != null;
 
   ///是否必填（与 [required] 等价，保留 2.x 命名习惯）
   bool get require => required;

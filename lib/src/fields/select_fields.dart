@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../engine/field_binding.dart';
@@ -23,7 +25,8 @@ class DFormSingleSelectField extends StatelessWidget {
     }
     final options = formItem.options;
     for (final option in options ?? const <RadioItem>[]) {
-      if (option.value == saved) {
+      // 宽松匹配：兼容后端把数字 value 序列化为字符串的情况
+      if (option.value == saved || '${option.value}' == '$saved') {
         return option;
       }
     }
@@ -62,6 +65,7 @@ class DFormSingleSelectField extends StatelessWidget {
         return DFormFieldScaffold(
           formItem: formItem,
           errorText: binding.errorText,
+          warningText: binding.warningText,
           onTap: binding.editable ? () => _pick(context, binding) : null,
           content: _SelectedText(
             text: binding.displayText,
@@ -77,14 +81,22 @@ class DFormSingleSelectField extends StatelessWidget {
   }
 }
 
-/// 多选字段（Checkbox.Group）。
+/// 多选字段（Checkbox.Group / Select multiple）。
 ///
-/// 保存值为选项 value 列表，展示值为 label 顿号拼接；
-/// 数量上限读取 `x-component-props` 的 `multiple-limit` / `limitCount`。
+/// 保存值默认是选项 value 列表（Checkbox.Group 协议）；
+/// [joinSavedValue] 为 true 时保存为逗号拼接字符串，与 2.x Select 多选协议一致。
+/// 展示值为 label 顿号拼接；数量上限读取 `x-component-props` 的 `multiple-limit` / `limitCount`。
 class DFormMultiSelectField extends StatelessWidget {
-  const DFormMultiSelectField({super.key, required this.formItem});
+  const DFormMultiSelectField({
+    super.key,
+    required this.formItem,
+    this.joinSavedValue = false,
+  });
 
   final FormItem formItem;
+
+  ///是否以逗号拼接字符串保存（2.x Select 多选协议）
+  final bool joinSavedValue;
 
   int? get _limit {
     final props = formItem.componentProps;
@@ -93,16 +105,43 @@ class DFormMultiSelectField extends StatelessWidget {
     return limit is int && limit > 0 ? limit : null;
   }
 
+  List<dynamic>? _splitSaved(dynamic saved) {
+    if (saved == null) {
+      return null;
+    }
+    if (saved is List) {
+      return saved;
+    }
+    if (saved is String) {
+      if (saved.isEmpty) {
+        return null;
+      }
+      // 兼容 JSON 数组串与逗号串两种历史写法
+      try {
+        final decoded = jsonDecode(saved);
+        if (decoded is List) {
+          return decoded;
+        }
+      } catch (_) {
+        // 非 JSON，按逗号拆分
+      }
+      return saved.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    }
+    return null;
+  }
+
   List<RadioItem>? _parseSaved(dynamic saved) {
-    if (saved is! List || saved.isEmpty) {
+    final values = _splitSaved(saved);
+    if (values == null || values.isEmpty) {
       return null;
     }
     final options = formItem.options ?? const <RadioItem>[];
     final result = <RadioItem>[];
-    for (final value in saved) {
+    for (final value in values) {
       RadioItem? match;
       for (final option in options) {
-        if (option.value == value) {
+        // 宽松匹配：兼容数字 value 与字符串互转
+        if (option.value == value || '${option.value}' == '$value') {
           match = option;
           break;
         }
@@ -135,7 +174,13 @@ class DFormMultiSelectField extends StatelessWidget {
     return DFormFieldHost<List<RadioItem>>(
       formItem: formItem,
       config: DFormFieldConfig<List<RadioItem>>(
-        saveTransform: (items) => items?.map((it) => it.value).toList(),
+        saveTransform: (items) {
+          final values = items?.map((it) => it.value).toList();
+          if (values == null) {
+            return null;
+          }
+          return joinSavedValue ? values.join(',') : values;
+        },
         parseTransform: _parseSaved,
         displayTransform: (items) =>
             items?.map((it) => it.label ?? '').join('、') ?? '',
@@ -145,6 +190,7 @@ class DFormMultiSelectField extends StatelessWidget {
         return DFormFieldScaffold(
           formItem: formItem,
           errorText: binding.errorText,
+          warningText: binding.warningText,
           onTap: binding.editable ? () => _pick(context, binding) : null,
           content: _SelectedText(
             text: binding.displayText,

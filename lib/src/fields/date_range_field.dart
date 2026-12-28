@@ -39,8 +39,12 @@ class DFormDateRangeField extends StatelessWidget {
     if (value == null) {
       return '';
     }
-    final format = _withTime ? DateFormats.dateTime : DateFormats.date;
-    return '${format(value.start)}${strings.rangeSeparator}${format(value.end)}';
+    // 展示格式优先取 2.x 习惯的 x-component-props.format
+    final format = formItem.componentProps?[ComponentProps.format] as String? ??
+        (_withTime ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
+    return '${DateFormats.format(value.start, format)}'
+        '${strings.rangeSeparator}'
+        '${DateFormats.format(value.end, format)}';
   }
 
   Future<void> _pick(
@@ -95,6 +99,7 @@ class DFormDateRangeField extends StatelessWidget {
         return DFormFieldScaffold(
           formItem: formItem,
           errorText: binding.errorText,
+          warningText: binding.warningText,
           onTap: binding.editable ? () => _pick(context, binding) : null,
           content: Text(
             text.isEmpty

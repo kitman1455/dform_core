@@ -14,6 +14,7 @@ class DFormFieldScaffold extends StatelessWidget {
     required this.content,
     this.trailing,
     this.errorText,
+    this.warningText,
     this.onTap,
     this.vertical = false,
     this.showDivider,
@@ -29,6 +30,9 @@ class DFormFieldScaffold extends StatelessWidget {
 
   ///错误文案，null 表示无错误
   final String? errorText;
+
+  ///警告文案（不阻断提交），null 表示无警告
+  final String? warningText;
 
   ///整行点击（选择类字段用）
   final VoidCallback? onTap;
@@ -70,6 +74,7 @@ class DFormFieldScaffold extends StatelessWidget {
     }
 
     final error = errorText;
+    final warning = error == null || error.isEmpty ? warningText : null;
     Widget result = Container(
       // 纵向布局时 Column 会收缩包裹内容，显式撑满行宽保持背景/分割线对齐
       width: double.infinity,
@@ -83,6 +88,11 @@ class DFormFieldScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(error, style: theme.errorStyle),
+            ),
+          if (warning != null && warning.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(warning, style: theme.warningStyle),
             ),
         ],
       ),

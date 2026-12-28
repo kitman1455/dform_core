@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../model/form_item.dart';
 import 'dform_controller.dart';
+import 'dform_effects.dart';
 import 'dform_scope.dart';
 import 'form_mapper.dart';
 import 'form_parse.dart';
+import 'reaction_engine.dart';
+import '../fields/nested_form_fields.dart';
 
 /// 自定义表单布局生成器（对应 2.x FormChildBuilder）。
 ///
@@ -44,6 +47,7 @@ class DForm extends StatefulWidget {
     this.preprocess,
     this.builder,
     this.fieldValueUpdateListener,
+    this.effects,
     this.loadingBuilder,
     this.emptyBuilder,
   });
@@ -93,6 +97,9 @@ class DForm extends StatefulWidget {
   ///任意字段值变化回调
   final FieldValueListener? fieldValueUpdateListener;
 
+  ///生命周期钩子（onFormInit / onFieldInit / onFormValuesChange 等）
+  final DFormEffects? effects;
+
   ///加载中占位
   final WidgetBuilder? loadingBuilder;
 
@@ -112,6 +119,9 @@ class DFormState extends State<DForm> {
   bool _loading = true;
   int _generation = 0;
 
+  ///联动引擎（模型层，独立于字段 Widget 生命周期）
+  ReactionEngine? _reactionEngine;
+
   ///加载令牌：旧的异步解析结果不覆盖新一轮（修复 2.x 竞态）
   int _loadToken = 0;
 
@@ -122,8 +132,18 @@ class DFormState extends State<DForm> {
     super.initState();
     _scope.editable = widget.editable;
     _scope.onAnyValueChanged = widget.fieldValueUpdateListener;
+    _scope.effects = widget.effects;
+    _scope.onFieldsStructureChanged = _onFieldsStructureChanged;
     widget.controller?.attach(_scope, context);
     _load();
+  }
+
+  ///字段结构重建请求（fulfill.schema / setComponentProps 触发）
+  void _onFieldsStructureChanged() {
+    if (!mounted) {
+      return;
+    }
+    setState(() {});
   }
 
   @override
@@ -135,6 +155,7 @@ class DFormState extends State<DForm> {
     }
     _scope.editable = widget.editable;
     _scope.onAnyValueChanged = widget.fieldValueUpdateListener;
+    _scope.effects = widget.effects;
     if (oldWidget.jsonSchema != widget.jsonSchema ||
         oldWidget.dataSchema != widget.dataSchema ||
         !identical(oldWidget.items, widget.items)) {
@@ -144,6 +165,9 @@ class DFormState extends State<DForm> {
 
   @override
   void dispose() {
+    _reactionEngine?.dispose();
+    _scope.effects?.onFormUnmount?.call();
+    _scope.onFieldsStructureChanged = null;
     widget.controller?.detach();
     _scope.hostContext = null;
     super.dispose();
@@ -181,6 +205,11 @@ class DFormState extends State<DForm> {
       result.addAll(data);
     }
 
+    // initialValues 快照（Formily 双值模型：reset 回滚基准）
+    _scope.initialValues
+      ..clear()
+      ..addAll(Map<String, dynamic>.of(result));
+
     // 权限重写（单通道：仅此处生效，Schema 显式 pattern 优先）
     for (final item in flattenFormItems(items)) {
       item.resolveWithPermission(widget.permissions);
@@ -191,10 +220,22 @@ class DFormState extends State<DForm> {
     setState(() {
       _scope.reset();
       _scope.savedResult.addAll(result);
+      _scope.effects = widget.effects;
+      _scope.onFieldsStructureChanged = _onFieldsStructureChanged;
       _items = processed;
       _generation++;
       _loading = false;
     });
+
+    // 联动引擎装载：在 reset（清空监听）与初值注入之后，
+    // 初始求值才能读到已注入的数据
+    _reactionEngine?.dispose();
+    _reactionEngine = ReactionEngine(_scope)..setup(processed);
+    // 表单级生命周期：初始化完成 + 挂载（每轮加载各派发一次）
+    if (mounted) {
+      widget.effects?.onFormInit?.call();
+      widget.effects?.onFormMount?.call();
+    }
   }
 
   ///重新加载表单
@@ -242,18 +283,46 @@ class DFormState extends State<DForm> {
         continue;
       }
       final children = item.children;
-      if (item.isLayout || (children != null && children.isNotEmpty)) {
-        widgets.addAll(_buildChildren(children ?? const []));
+      if (children != null && children.isNotEmpty) {
+        // type 语义分流（对齐 Formily 字段类型体系）：
+        // * layout / void：拍平渲染；
+        // * object（无组件）：对象容器，值聚合为 Map；
+        // * array（无组件）：数组容器，值聚合为 List<Map>，可增删。
+        // 带 x-component 的节点保持拍平，兼容 2.x 协议。
+        final isObjectContainer = item.type == 'object' &&
+            item.component == null;
+        final isArrayContainer = item.type == 'array' &&
+            item.component == null;
+        if (item.isLayout || !isObjectContainer && !isArrayContainer) {
+          widgets.addAll(_buildChildren(children));
+          continue;
+        }
+        if (isObjectContainer) {
+          widgets.add(_keyed(item, DFormNestedFormField(
+            formItem: item,
+            items: children,
+            permissions: widget.permissions,
+          )));
+          continue;
+        }
+        widgets.add(_keyed(item, DFormNestedListField(
+          formItem: item,
+          childItems: children,
+          permissions: widget.permissions,
+        )));
         continue;
       }
       final child = widget.mapperFactory?.mapperWidget(item) ??
           _defaultFactory.mapperWidget(item);
       if (child != null) {
-        widgets.add(
-          KeyedSubtree(key: ValueKey('${_generation}_${item.name}'), child: child),
-        );
+        widgets.add(_keyed(item, child));
       }
     }
     return widgets;
   }
+
+  Widget _keyed(FormItem item, Widget child) => KeyedSubtree(
+        key: ValueKey('${_generation}_${item.name}'),
+        child: child,
+      );
 }

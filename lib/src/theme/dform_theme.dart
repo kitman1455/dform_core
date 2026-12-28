@@ -23,6 +23,14 @@ class DFormStrings {
     this.removeConfirm = '确定移除？',
     this.maxItemsTemplate = '最多只能添加{count}个',
     this.minItemsTemplate = '{title}最少要有{count}个',
+    this.invalidFormatTemplate = '{title}格式不正确（{format}）',
+    this.notMatchPatternTemplate = '{title}格式不符合要求',
+    this.lengthInvalidTemplate = '{title}长度不符合要求',
+    this.valueRangeTemplate = '{title}数值超出范围',
+    this.notInOptionsTemplate = '{title}不在可选范围内',
+    this.cannotBeWhitespaceTemplate = '{title}不能为空白字符',
+    this.arrayLengthTemplate = '{title}数量不符合要求',
+    this.uniqueItemsTemplate = '{title}存在重复项',
   });
 
   final String pleaseInputTemplate;
@@ -58,6 +66,30 @@ class DFormStrings {
   ///嵌套列表数量下限提示模板
   final String minItemsTemplate;
 
+  ///格式校验失败（format）
+  final String invalidFormatTemplate;
+
+  ///正则校验失败
+  final String notMatchPatternTemplate;
+
+  ///长度校验失败
+  final String lengthInvalidTemplate;
+
+  ///数值范围校验失败
+  final String valueRangeTemplate;
+
+  ///枚举范围校验失败
+  final String notInOptionsTemplate;
+
+  ///全空白校验失败
+  final String cannotBeWhitespaceTemplate;
+
+  ///数组数量校验失败
+  final String arrayLengthTemplate;
+
+  ///数组重复项校验失败
+  final String uniqueItemsTemplate;
+
   String pleaseInput(String title) =>
       pleaseInputTemplate.replaceAll('{title}', title);
 
@@ -82,6 +114,31 @@ class DFormStrings {
   String minItems(String title, int count) => minItemsTemplate
       .replaceAll('{title}', title)
       .replaceAll('{count}', '$count');
+
+  String invalidFormat(String title, String format) => invalidFormatTemplate
+      .replaceAll('{title}', title)
+      .replaceAll('{format}', format);
+
+  String notMatchPattern(String title) =>
+      notMatchPatternTemplate.replaceAll('{title}', title);
+
+  String lengthInvalid(String title) =>
+      lengthInvalidTemplate.replaceAll('{title}', title);
+
+  String valueRange(String title) =>
+      valueRangeTemplate.replaceAll('{title}', title);
+
+  String notInOptions(String title) =>
+      notInOptionsTemplate.replaceAll('{title}', title);
+
+  String cannotBeWhitespace(String title) =>
+      cannotBeWhitespaceTemplate.replaceAll('{title}', title);
+
+  String arrayLength(String title) =>
+      arrayLengthTemplate.replaceAll('{title}', title);
+
+  String uniqueItems(String title) =>
+      uniqueItemsTemplate.replaceAll('{title}', title);
 }
 
 /// dform 主题（[ThemeExtension]）。
@@ -105,6 +162,7 @@ class DFormThemeData extends ThemeExtension<DFormThemeData> {
     this.contentStyle = const TextStyle(fontSize: 15, color: Color(0xFF333333)),
     this.hintStyle = const TextStyle(fontSize: 15, color: Color(0xFFBBBBBB)),
     this.errorStyle = const TextStyle(fontSize: 12, color: Color(0xFFF53F3F)),
+    this.warningStyle = const TextStyle(fontSize: 12, color: Color(0xFFFF8800)),
     this.requiredMarkStyle =
         const TextStyle(fontSize: 15, color: Color(0xFFF53F3F)),
     this.readOnlyContentColor = const Color(0xFF666666),
@@ -132,6 +190,9 @@ class DFormThemeData extends ThemeExtension<DFormThemeData> {
 
   ///错误提示样式
   final TextStyle errorStyle;
+
+  ///警告提示样式（不阻断提交）
+  final TextStyle warningStyle;
 
   ///必填 * 样式
   final TextStyle requiredMarkStyle;

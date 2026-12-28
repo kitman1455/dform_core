@@ -60,11 +60,27 @@ class DefaultParse extends FormParse {
       }
       final formItem = FormItem.fromJson(value);
       formItem.name = key as String?;
-      formItem.children = resolveFormItemList(
+      var children = resolveFormItemList(
         value[SchemaKeys.properties] is Map
             ? value[SchemaKeys.properties] as Map
             : null,
       );
+      // JSON Schema `items`：数组项模板（Formily ArrayField 协议）
+      if (children == null || children.isEmpty) {
+        final items = value['items'];
+        Map? template;
+        if (items is Map) {
+          template = items;
+        } else if (items is List && items.isNotEmpty && items.first is Map) {
+          template = items.first as Map;
+        }
+        if (template?[SchemaKeys.properties] is Map) {
+          children = resolveFormItemList(
+            template![SchemaKeys.properties] as Map,
+          );
+        }
+      }
+      formItem.children = children;
       list.add(formItem);
     });
     list.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));

@@ -47,6 +47,9 @@ class ComponentType {
   /// 开关
   static const String switchType = "Switch";
 
+  /// 纯展示内容（对应 `x-content`，无输入控件）
+  static const String content = "Content";
+
   /// 布局容器
   static const String formLayout = "FormLayout";
 
@@ -80,6 +83,9 @@ class FormDisplay {
 
   static const String visible = "visible";
   static const String hidden = "hidden";
+
+  /// 不渲染组件实例（不占布局），值保留
+  static const String none = "none";
 }
 
 /// `x-pattern` 取值。
@@ -88,6 +94,12 @@ class FormPattern {
 
   static const String editable = "editable";
   static const String readOnly = "readOnly";
+
+  /// 展示值但禁用编辑（禁用样式）
+  static const String disabled = "disabled";
+
+  /// 详情态渲染（只读展示组件）
+  static const String readPretty = "readPretty";
 }
 
 /// 字段权限类型（服务端下发）。

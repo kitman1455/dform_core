@@ -181,6 +181,7 @@ class _TextFieldCoreState extends State<_TextFieldCore> {
           vertical: widget.vertical,
           showDivider: widget.showDivider,
           errorText: binding.errorText,
+          warningText: binding.warningText,
           content: _buildContent(theme, binding),
         );
       },

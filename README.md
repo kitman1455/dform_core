@@ -2,7 +2,7 @@
 
 Schema 驱动的 Flutter 动态表单引擎核心库。承载与业务无关的表单能力：Schema 解析、组件映射、状态管理、字段联动、同步/异步校验与主题管理。
 
-> 本库为 [ecp_dform_app](https://gitee.com/kitman/ecp_dform_app) 3.0 架构重构（核心库抽离）的产物，设计规则与背景见其 `OPTIMIZATION.md` 第六章。
+> 本库为 [ecp_dform_app](https://gitee.com/kitman/ecp_dform_app) 3.0 架构重构（核心库抽离）的产物，设计规则与背景见其 `docs/OPTIMIZATION.md` 第六章。
 
 ## 设计原则
 
@@ -62,3 +62,23 @@ final data = controller.value;
 | `DFormInteractions` | 替换确认框/选择器/日期选择/消息提示的实现 |
 | `DFormFieldConfig<T>` | 字段级值转换（save/parse/display）与校验器注入 |
 | `DFormFieldScaffold` + `DFormFieldHost` | 自行拼装全新字段组件 |
+
+## 对标 Formily 的能力规划
+
+完整 API 参考（全部公开类/方法/协议键/组件清单，含签名与示例）见 [API_REFERENCE.md](docs/API_REFERENCE.md)。
+与 Formily 2.x 的逐项能力对照、差距分层与补全路线（P0/P1/P2）见 [FORMILY_GAP_ANALYSIS.md](docs/FORMILY_GAP_ANALYSIS.md)。
+协议层（x-validator / display-pattern / x-content / x-value）的实施与测试结果见 [TEST_REPORT_PROTOCOL_LAYER.md](docs/TEST_REPORT_PROTOCOL_LAYER.md)。
+结构对齐（FormPath 路径系统 / Form 模型 API / ReactionEngine 联动引擎 / 生命周期 Effects / 数组操作 / warning 校验）的实施与测试结果见 [FORMILY_ALIGNMENT_REPORT.md](docs/FORMILY_ALIGNMENT_REPORT.md)。
+
+## 示例工程（example/）
+
+`example/` 为可运行的完整示例（Android Kotlin DSL / Gradle 8.14.5 / AGP 8.13 / compileSdk 36，fvm 锁定 Flutter 3.35.7），四组演示页覆盖核心引擎全部能力面：
+
+| 演示页 | 验证内容 |
+| --- | --- |
+| Schema 全组件表单 | jsonSchema + 初值渲染、全部内置组件、hidden/disabled/readPretty、必填校验与结果汇总 |
+| 联动与字段状态 | when/otherwise 显隐与必填、表达式合计、target 跨字段写入、x-pattern |
+| 控制器 API | builder 组合布局、嵌套子表单/列表、路径读写、merge/overwrite、reset、setFieldState、query 通配、数组增删移动 |
+| 生命周期 Effects | 表单/字段事件实时订阅，输入与程序赋值事件区分 |
+
+运行：`cd example && fvm flutter run`；行为回归：`fvm flutter test`（5 个用例）。

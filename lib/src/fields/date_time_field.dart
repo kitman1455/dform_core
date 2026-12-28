@@ -18,6 +18,9 @@ class DFormDateTimeField extends StatelessWidget {
 
   final FormItem formItem;
 
+  ///展示格式（2.x `x-component-props.format`），为空时按保存格式展示
+  String? get _format => formItem.componentProps?[ComponentProps.format] as String?;
+
   ///解析选择模式
   String get _mode {
     if (formItem.component == ComponentType.timePicker) {
@@ -80,12 +83,39 @@ class DFormDateTimeField extends StatelessWidget {
     }
   }
 
+  ///展示文本：有 format 时按 format 重新格式化，否则保持保存值原样。
+  String _display(String? saved) {
+    if (saved == null || saved.isEmpty) {
+      return '';
+    }
+    final pattern = _format;
+    if (pattern == null || pattern.isEmpty) {
+      return saved;
+    }
+    if (_mode == 'time') {
+      final time = DateFormats.tryParseTime(saved);
+      if (time == null) {
+        return saved;
+      }
+      return DateFormats.format(
+        DateTime(2000, 1, 1, time.hour, time.minute),
+        pattern,
+      );
+    }
+    final date = DateFormats.tryParse(saved);
+    if (date == null) {
+      return saved;
+    }
+    return DateFormats.format(date, pattern);
+  }
+
   @override
   Widget build(BuildContext context) {
     return DFormFieldHost<String>(
       formItem: formItem,
       config: DFormFieldConfig<String>(
         parseTransform: (saved) => saved == null ? null : '$saved',
+        displayTransform: _display,
       ),
       builder: (context, binding) {
         final theme = DFormThemeData.of(context);
@@ -93,6 +123,7 @@ class DFormDateTimeField extends StatelessWidget {
         return DFormFieldScaffold(
           formItem: formItem,
           errorText: binding.errorText,
+          warningText: binding.warningText,
           onTap: binding.editable ? () => _pick(context, binding) : null,
           content: Text(
             text.isEmpty

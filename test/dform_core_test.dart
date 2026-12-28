@@ -121,6 +121,35 @@ void main() {
     });
   });
 
+  group('ReactionEngine（模型层联动）', () {
+    test('依赖字段变化驱动表达式求值，异常不抛出', () {
+      final scope = DFormScopeState();
+      final total = FormItem(
+        name: 'total',
+        reaction: FormReaction.fromJson(jsonDecode('''
+        {
+          "dependencies": [
+            {"name": "price", "property": "value"},
+            {"name": "count", "property": "value"}
+          ],
+          "fulfill": {"state": {"value": "{{\$deps.price * \$deps.count}}"}}
+        }
+        ''')),
+      );
+      final engine = ReactionEngine(scope)..setup([total]);
+      // 依赖为空时表达式失败/为空，不抛异常
+      expect(scope.savedResult['total'], isNull);
+      scope.updateSavedValue('price', 3);
+      scope.updateSavedValue('count', 4);
+      expect(scope.savedResult['total'], 12);
+      // 数字字符串按数值参与求值（协议保存格式）
+      scope.updateSavedValue('price', '5');
+      scope.updateSavedValue('count', '6');
+      expect(scope.savedResult['total'], 30);
+      engine.dispose();
+    });
+  });
+
   group('DFormScopeState + DFormFieldBinding', () {
     test('即时保存：didChange 立即写入 savedResult', () {
       final scope = DFormScopeState();
@@ -195,34 +224,7 @@ void main() {
       binding.dispose();
     });
 
-    test('联动：依赖字段变化驱动表达式求值，异常不抛出', () {
-      final scope = DFormScopeState();
-      final total = DFormFieldBinding<String>(
-        formItem: FormItem(
-          name: 'total',
-          reaction: FormReaction.fromJson(jsonDecode('''
-          {
-            "dependencies": [
-              {"name": "price", "property": "value"},
-              {"name": "count", "property": "value"}
-            ],
-            "fulfill": {"state": {"value": "{{\$deps.price * \$deps.count}}"}}
-          }
-          ''')),
-        ),
-        config: DFormFieldConfig<String>(
-          parseTransform: (saved) => saved == null ? null : '$saved',
-        ),
-      );
-      total.attach(scope);
-      // 依赖为空时表达式失败/为空，不抛异常
-      expect(total.value, isNull);
-      scope.updateSavedValue('price', 3);
-      scope.updateSavedValue('count', 4);
-      expect(total.value, '12');
-      total.dispose();
-    });
-  });
+ });
 }
 
 ///空值即失败的校验器：验证校验器不再被空值短路

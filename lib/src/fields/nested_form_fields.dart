@@ -46,6 +46,25 @@ class DFormNestedListController
 
   ///2.x 命名别名，等价 [removeAt]
   void removeValue(int index) => removeAt(index);
+
+  ///在 [index] 位置插入一项
+  void insert(int index, [Map<String, dynamic>? item]) =>
+      _listState?.insert(index, item);
+
+  ///移动项（对齐 Formily ArrayField.move）
+  void move(int fromIndex, int toIndex) => _listState?.move(fromIndex, toIndex);
+
+  ///交换两项位置
+  void swap(int indexA, int indexB) => _listState?.swap(indexA, indexB);
+
+  ///项上移一位
+  void moveUp(int index) => _listState?.moveUp(index);
+
+  ///项下移一位
+  void moveDown(int index) => _listState?.moveDown(index);
+
+  ///清空全部项
+  void clear() => _listState?.clear();
 }
 
 /// 单个嵌套子表单字段（对应 2.x `SingleChildFormField`）。
@@ -56,7 +75,8 @@ class DFormNestedFormField extends StatefulWidget {
   const DFormNestedFormField({
     super.key,
     required this.formItem,
-    required this.builder,
+    this.builder,
+    this.items,
     this.initialValue,
     this.permissions,
     this.fieldValueListener,
@@ -65,8 +85,13 @@ class DFormNestedFormField extends StatefulWidget {
 
   final FormItem formItem;
 
-  ///子表单布局生成器（对应 2.x `childBuilder`）
-  final DFormChildBuilder builder;
+  ///子表单字段模板（Schema `type: object` 自动路由时传入；
+  ///与 [builder] 二选一，同时传入时 builder 决定布局）
+  final List<FormItem>? items;
+
+  ///子表单布局生成器（对应 2.x `childBuilder`）；
+  ///与 [items] 二选一，同时传入时 builder 决定布局
+  final DFormChildBuilder? builder;
 
   ///初始值（外层作用域已有值时优先）
   final Map<String, dynamic>? initialValue;
@@ -85,6 +110,17 @@ class DFormNestedFormField extends StatefulWidget {
 
 class _DFormNestedFormFieldState extends State<DFormNestedFormField> {
   final DFormController _innerCtrl = DFormController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 注册内层控制器：供外层路径化读写（setValuesIn 等）透传
+    final scope = DFormScope.maybeOf(context);
+    final name = widget.formItem.name;
+    if (scope != null && name != null) {
+      scope.registerNestedController(name, _innerCtrl);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +148,7 @@ class _DFormNestedFormFieldState extends State<DFormNestedFormField> {
       permissions: widget.permissions,
       editable: binding.editable,
       scrollable: false,
+      items: widget.items,
       data: binding.value ?? widget.initialValue,
       builder: widget.builder,
       loadingBuilder: (_) => const SizedBox.shrink(),
@@ -132,7 +169,8 @@ class DFormNestedItemField extends StatefulWidget {
   const DFormNestedItemField({
     super.key,
     required this.formItem,
-    required this.builder,
+    this.builder,
+    this.items,
     this.initialValue,
     this.permissions,
     this.fieldValueListener,
@@ -141,8 +179,12 @@ class DFormNestedItemField extends StatefulWidget {
 
   final FormItem formItem;
 
-  ///子表单布局生成器（对应 2.x `childBuilder`）
-  final DFormChildBuilder builder;
+  ///子表单布局生成器（对应 2.x `childBuilder`）；
+  ///与 [items] 二选一，同时传入时 builder 决定布局
+  final DFormChildBuilder? builder;
+
+  ///子表单字段模板（Schema `type: array` 自动路由时传入）
+  final List<FormItem>? items;
 
   final Map<String, dynamic>? initialValue;
 
@@ -160,6 +202,17 @@ class _DFormNestedItemFieldState extends State<DFormNestedItemField> {
   final DFormController _innerCtrl = DFormController();
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 注册内层控制器（name 为项索引）：数组项路径化读写透传
+    final scope = DFormScope.maybeOf(context);
+    final name = widget.formItem.name;
+    if (scope != null && name != null) {
+      scope.registerNestedController(name, _innerCtrl);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return DFormFieldHost<Map<String, dynamic>>(
       formItem: widget.formItem,
@@ -175,6 +228,7 @@ class _DFormNestedItemFieldState extends State<DFormNestedItemField> {
           permissions: widget.permissions,
           editable: binding.editable,
           scrollable: false,
+          items: widget.items,
           data: binding.value ?? widget.initialValue,
           builder: widget.builder,
           loadingBuilder: (_) => const SizedBox.shrink(),
@@ -198,7 +252,8 @@ class DFormNestedListField extends StatefulWidget {
   const DFormNestedListField({
     super.key,
     required this.formItem,
-    required this.childItemBuilder,
+    this.childItemBuilder,
+    this.childItems,
     this.childFormBuilder,
     this.minLimitNum,
     this.maxLimitNum,
@@ -220,8 +275,11 @@ class DFormNestedListField extends StatefulWidget {
 
   final FormItem formItem;
 
-  ///单项内容生成器
-  final DFormNestedItemBuilder childItemBuilder;
+  ///单项内容生成器；为空且提供了 [childItems] 时按模板渲染
+  final DFormNestedItemBuilder? childItemBuilder;
+
+  ///数组项字段模板（Schema `type: array` 自动路由时传入）
+  final List<FormItem>? childItems;
 
   ///列表整体布局生成器，缺省纵向排列
   final DFormNestedListBuilder? childFormBuilder;
@@ -264,16 +322,50 @@ class _DFormNestedListFieldState extends State<DFormNestedListField> {
   ///承载各项字段的内层控制器（name 为项索引）
   final DFormController _itemsCtrl = DFormController();
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 注册内层控制器：数组项路径化读写（setValuesIn('field.0.x') 等）透传
+    final scope = DFormScope.maybeOf(context);
+    final name = widget.formItem.name;
+    if (scope != null && name != null) {
+      scope.registerNestedController(name, _itemsCtrl);
+    }
+  }
+
   DFormFieldBinding<List<Map<String, dynamic>>>? _binding;
 
   ///项重排代次：移除后自增，强制各项以新初值重建
   int _reloadTick = 0;
 
+  ///已构建的值版本：外部整体替换（syncFromSaved）时下一帧重建各项
+  int _builtRevision = -1;
+
   bool _autoFillScheduled = false;
 
-  ///最少项数：显式下限与必填状态取较大者
-  int get _minLimitNum =>
-      max(widget.minLimitNum ?? 0, widget.formItem.require ? 1 : 0);
+  ///最少项数：显式下限、协议 minItems 与必填状态取较大者
+  int get _minLimitNum => max(
+        widget.minLimitNum ?? _propsLimit('minItems') ?? 0,
+        widget.formItem.require ? 1 : 0,
+      );
+
+  ///最多项数：显式上限与协议 maxItems 取较小者
+  int? get _maxLimitNum => _minOf(widget.maxLimitNum, _propsLimit('maxItems'));
+
+  int? _propsLimit(String key) {
+    final props = widget.formItem.componentProps;
+    final value = props?[key];
+    if (value is int && value > 0) {
+      return value;
+    }
+    return null;
+  }
+
+  static int? _minOf(int? a, int? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return a < b ? a : b;
+  }
 
   DFormNestedListController? get _listController {
     final controller = widget.controller;
@@ -316,7 +408,7 @@ class _DFormNestedListFieldState extends State<DFormNestedListField> {
     if (binding == null || !binding.editable) {
       return;
     }
-    final limit = widget.maxLimitNum;
+    final limit = _maxLimitNum;
     final items = _items;
     if (limit != null && items.length >= limit) {
       final context = this.context;
@@ -329,6 +421,66 @@ class _DFormNestedListFieldState extends State<DFormNestedListField> {
     items.add(<String, dynamic>{});
     binding.didChange(items);
     widget.onAppend?.call();
+  }
+
+  ///在 [index] 位置插入一项（不弹确认）
+  void insert(int index, [Map<String, dynamic>? item]) {
+    final binding = _binding;
+    if (binding == null || !binding.editable) {
+      return;
+    }
+    final limit = _maxLimitNum;
+    final items = _items;
+    if (limit != null && items.length >= limit) {
+      final context = this.context;
+      if (context.mounted) {
+        DFormInteractions.instance
+            .showMessage(context, DFormThemeData.of(context).strings.maxItems(limit));
+      }
+      return;
+    }
+    items.insert(index.clamp(0, items.length), item ?? <String, dynamic>{});
+    setState(() => _reloadTick++);
+    binding.didChange(items);
+    widget.onAppend?.call();
+  }
+
+  ///移动项（[fromIndex] -> [toIndex]，对齐 Formily ArrayField.move）
+  void move(int fromIndex, int toIndex) {
+    final binding = _binding;
+    final items = _items;
+    if (binding == null ||
+        !binding.editable ||
+        fromIndex < 0 ||
+        fromIndex >= items.length ||
+        toIndex < 0 ||
+        toIndex >= items.length ||
+        fromIndex == toIndex) {
+      return;
+    }
+    final item = items.removeAt(fromIndex);
+    items.insert(toIndex, item);
+    setState(() => _reloadTick++);
+    binding.didChange(items);
+  }
+
+  ///交换两项位置
+  void swap(int indexA, int indexB) => move(indexA, indexB);
+
+  ///项上移一位
+  void moveUp(int index) => move(index, index - 1);
+
+  ///项下移一位
+  void moveDown(int index) => move(index, index + 1);
+
+  ///清空全部项（受最小项数约束）
+  void clear() {
+    final binding = _binding;
+    if (binding == null || !binding.editable || _minLimitNum > 0) {
+      return;
+    }
+    setState(() => _reloadTick++);
+    binding.didChange(<Map<String, dynamic>>[]);
   }
 
   ///移除 [index] 位置项（弹确认框）
@@ -415,6 +567,7 @@ class _DFormNestedListFieldState extends State<DFormNestedListField> {
       ),
       builder: (context, binding) {
         _binding = binding;
+        _scheduleRemountIfReplaced(binding);
         _scheduleAutoFill();
         return _NestedFieldFrame(
           formItem: widget.formItem,
@@ -423,6 +576,25 @@ class _DFormNestedListFieldState extends State<DFormNestedListField> {
         );
       },
     );
+  }
+
+  ///值被外部整体替换时（controller.setValue / setValuesIn 同步），
+  ///下一帧重建各项以回放新初值（用户输入路径不变，不触发）
+  void _scheduleRemountIfReplaced(
+      DFormFieldBinding<List<Map<String, dynamic>>> binding) {
+    if (binding.valueRevision == _builtRevision) {
+      return;
+    }
+    final firstBuild = _builtRevision < 0;
+    _builtRevision = binding.valueRevision;
+    if (firstBuild) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() => _reloadTick++);
+      }
+    });
   }
 
   Widget _buildList(BuildContext context,
@@ -447,9 +619,18 @@ class _DFormNestedListFieldState extends State<DFormNestedListField> {
                 ),
                 initialValue: Map<String, dynamic>.of(items[index]),
                 permissions: widget.permissions,
-                builder: (_, __) => RepaintBoundary(
-                  child: widget.childItemBuilder(context, index, items[index]),
-                ),
+                items: widget.childItemBuilder == null
+                    ? widget.childItems
+                    : null,
+                builder: widget.childItemBuilder == null
+                    ? null
+                    : (_, __) => RepaintBoundary(
+                        child: widget.childItemBuilder!(
+                          context,
+                          index,
+                          items[index],
+                        ),
+                      ),
               ),
             ),
         ];

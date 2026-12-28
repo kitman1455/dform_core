@@ -28,6 +28,46 @@ class DateFormats {
   ///HH:mm
   static String time(TimeOfDay time) => '${two(time.hour)}:${two(time.minute)}';
 
+  static final RegExp _tokenPattern =
+      RegExp(r'yyyy|yy|MM|M|dd|d|HH|H|mm|m|ss|s');
+
+  ///按 2.x `x-component-props.format` 的习惯格式化日期。
+  ///
+  ///支持 token：yyyy / yy / MM / M / dd / d / HH / H / mm / m / ss / s，
+  ///其余字符原样保留（如 `yyyy年MM月dd日`）。
+  static String format(DateTime date, String pattern) {
+    return pattern.replaceAllMapped(_tokenPattern, (match) {
+      switch (match[0]) {
+        case 'yyyy':
+          return '${date.year}';
+        case 'yy':
+          return two(date.year % 100);
+        case 'MM':
+          return two(date.month);
+        case 'M':
+          return '${date.month}';
+        case 'dd':
+          return two(date.day);
+        case 'd':
+          return '${date.day}';
+        case 'HH':
+          return two(date.hour);
+        case 'H':
+          return '${date.hour}';
+        case 'mm':
+          return two(date.minute);
+        case 'm':
+          return '${date.minute}';
+        case 'ss':
+          return two(date.second);
+        case 's':
+          return '${date.second}';
+        default:
+          return match[0] ?? '';
+      }
+    });
+  }
+
   ///尽力解析日期串，失败返回 null
   static DateTime? tryParse(String? text) {
     if (text == null || text.isEmpty) {
