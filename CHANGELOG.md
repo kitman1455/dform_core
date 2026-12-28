@@ -3,7 +3,9 @@
 * [校验] `date` format 规则严格化：Dart `DateTime.tryParse` 对越界日期宽松归一（如 `2026-02-30` 会被归一为 3 月 2 日而放行），改为严格回读比对年月日，对齐 Formily/dayjs 的严格日期语义；`2026-13-01` 等非法日期同样拦截。
 * [测试] 新增 `format_rules_test.dart`（16 用例）：Formily `@formily/validator` 内置 13 种 format（url/email/ipv4/ipv6/number/integer/idcard/qq/phone/money/zh/date/zip）逐一锁定正反例与错误文案（带中文名），另含 Schema 端到端用例（`x-validator` format 随提交生效，三字段拦截→改值通过）。
 * [示例] 新增 `example/` 示例工程（四组演示页：Schema 全组件 / 联动与字段状态 / 控制器 API / 生命周期 Effects，5 个 widget 用例；平台配置复用产品线 3.35.7 适配基线：Android Kotlin DSL Gradle 8.14.5 / AGP 8.13 / compileSdk 36，iOS 15 + UIScene；debug APK 构建通过）。
+* [发布] `environment.flutter` 抬升至 `>=3.35.0`（此前漏改仍为 >=3.10.0）；`.pubignore` 排除 `example/` 平台工程，避免签名密钥等平台文件随包公开发布（示例代码见 Gitee 仓库）。
 * [文档] 新增 `docs/API_REFERENCE.md` 完整 API 参考（17 章：DForm/控制器/绑定/模型层/校验/路径/联动/Effects/字段组件库/组合式与嵌套三件套/主题/交互/扩展点/常量工具），README 补链接。
+* [文档] 新增 `docs/WIKI.md` 完整实现原理 Wiki（17 章：架构分层/Schema 协议/渲染管线五阶段时序/作用域/字段绑定双事件路径/值模型与嵌套双写/组合式与嵌套机制/联动引擎/校验四层/Effects 派发点/主题交互/Formily 关系/已知边界/FAQ）。
 * [文档] README 新增示例工程说明；`docs/FORMILY_GAP_ANALYSIS.md` 补充 example 验证发现的两个已知边界（整表 `overwrite` 后嵌套级联校验放行、未挂载字段 `x-value` 不注入）。
 
 ## 1.0.0-dev.4

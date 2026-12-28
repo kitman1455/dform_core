@@ -12,6 +12,7 @@ publish.bat
 upgrade.bat
 upgrade.sh
 windows/
-example/pubspec.lock
+# 平台 example 工程体积大且含签名密钥，不随包发布（示例代码见 Gitee 仓库）
+example/
 example/.dart_tool/
 example/build/

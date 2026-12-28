@@ -162,8 +162,8 @@ const DFormFieldConfig<T>({
 | --- | --- |
 | `attach(binding) / detach(binding)` | 绑定挂接 |
 | `T? get value` | 当前值 |
-| `void setValue(T? newValue)` | 写值（触发 input 事件） |
-| `void updateValue(T? newValue)` | 写值（仅更新，不触发 input 事件） |
+| `void setValue(T? newValue)` | 静默赋值（不触发 valueChanged/input 事件；未挂载时暂存，挂载后回放） |
+| `void updateValue(T? newValue)` | 赋值并触发 valueChanged 回调（走 didChange 用户输入路径；2.x `updateValue` 语义） |
 
 `DFormNestedListController extends DFormFieldController<List<Map<String, dynamic>>>`
 ——数组字段控制器（对齐 Formily ArrayField）：
