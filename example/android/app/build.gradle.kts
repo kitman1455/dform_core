@@ -1,6 +1,5 @@
 import com.android.build.gradle.internal.api.BaseVariantOutputImpl
 import java.io.File
-import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.OutputKeys
 import javax.xml.transform.TransformerFactory
@@ -19,16 +18,8 @@ val flutterVersionCode = 1
 val flutterVersionName = "1.0.0"
 val appId = "com.gzctdi.dform_core"
 
-// 签名配置：从 key.properties 读取（文件不入库，禁止明文密码进版本库）。
-// 创建 android/key.properties：
-//   storeFile=../gzctdi.jks
-//   storePassword=xxx / keyAlias=xxx / keyPassword=xxx
-val keystoreProperties = Properties().apply {
-    val propsFile = rootProject.file("key.properties")
-    if (propsFile.exists()) {
-        propsFile.inputStream().use { load(it) }
-    }
-}
+// 签名：签名密钥不入库（gzctdi.jks 已移除）；release 产出未签名 APK，
+// 正式签名由发布流水线或本地另行处理
 
 fun getGitVersion(): String =
     ProcessBuilder("git", "rev-list", "--count", "HEAD")
@@ -128,24 +119,10 @@ android {
         }
     }
 
-    signingConfigs {
-        if (keystoreProperties.isNotEmpty()) {
-            create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-            }
-        }
-    }
-
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (keystoreProperties.isNotEmpty()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
             resValue("string", "app_name", "dform_core 示例")
         }
