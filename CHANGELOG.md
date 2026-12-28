@@ -1,3 +1,7 @@
+## 1.0.0-dev.6
+
+* [发布] example 源码（lib/test/pubspec.yaml/README）随包发布，pub.dev 包页可展示 Examples；android/ios 平台脚手架与 pubspec.lock 仍不随包，避免消费者下载死重。
+
 ## 1.0.0-dev.5
 
 * [校验] `date` format 规则严格化：Dart `DateTime.tryParse` 对越界日期宽松归一（如 `2026-02-30` 会被归一为 3 月 2 日而放行），改为严格回读比对年月日，对齐 Formily/dayjs 的严格日期语义；`2026-13-01` 等非法日期同样拦截。

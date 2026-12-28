@@ -12,7 +12,11 @@ publish.bat
 upgrade.bat
 upgrade.sh
 windows/
-# 平台 example 工程体积大且含签名密钥，不随包发布（示例代码见 Gitee 仓库）
-example/
+# example 源码（lib/test/pubspec/README/assets）随包发布，pub.dev 包页展示 Examples；
+# 仅排除平台脚手架，避免消费者下载死重
+example/android/
+example/ios/
+example/.metadata
+example/pubspec.lock
 example/.dart_tool/
 example/build/
