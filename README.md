@@ -69,11 +69,11 @@ final data = controller.value;
 
 ## 对标 Formily 的能力规划
 
-完整 API 参考（全部公开类/方法/协议键/组件清单，含签名与示例）见 [API_REFERENCE.md](docs/API_REFERENCE.md)。
-实现原理与架构设计（渲染管线 / 值流 / 组合式与嵌套机制 / 联动引擎 / 校验体系 / FAQ）见 [WIKI.md](docs/WIKI.md)。
-与 Formily 2.x 的逐项能力对照、差距分层与补全路线（P0/P1/P2）见 [FORMILY_GAP_ANALYSIS.md](docs/FORMILY_GAP_ANALYSIS.md)。
-协议层（x-validator / display-pattern / x-content / x-value）的实施与测试结果见 [TEST_REPORT_PROTOCOL_LAYER.md](docs/TEST_REPORT_PROTOCOL_LAYER.md)。
-结构对齐（FormPath 路径系统 / Form 模型 API / ReactionEngine 联动引擎 / 生命周期 Effects / 数组操作 / warning 校验）的实施与测试结果见 [FORMILY_ALIGNMENT_REPORT.md](docs/FORMILY_ALIGNMENT_REPORT.md)。
+完整 API 参考（全部公开类/方法/协议键/组件清单，含签名与示例）见 [API_REFERENCE.md](doc/API_REFERENCE.md)。
+实现原理与架构设计（渲染管线 / 值流 / 组合式与嵌套机制 / 联动引擎 / 校验体系 / FAQ）见 [WIKI.md](doc/WIKI.md)。
+与 Formily 2.x 的逐项能力对照、差距分层与补全路线（P0/P1/P2）见 [FORMILY_GAP_ANALYSIS.md](doc/FORMILY_GAP_ANALYSIS.md)。
+协议层（x-validator / display-pattern / x-content / x-value）的实施与测试结果见 [TEST_REPORT_PROTOCOL_LAYER.md](doc/TEST_REPORT_PROTOCOL_LAYER.md)。
+结构对齐（FormPath 路径系统 / Form 模型 API / ReactionEngine 联动引擎 / 生命周期 Effects / 数组操作 / warning 校验）的实施与测试结果见 [FORMILY_ALIGNMENT_REPORT.md](doc/FORMILY_ALIGNMENT_REPORT.md)。
 
 ## 示例工程（example/）
 

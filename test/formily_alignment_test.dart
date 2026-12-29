@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Form 模型 API / 字段类型分流（object/array/void）/ 数组操作。
 ///
 /// 设计器、拖拉拽、Web 组件层不在移动端实现范围（见
-/// docs/FORMILY_GAP_ANALYSIS.md「不建议照搬」）。
+/// doc/FORMILY_GAP_ANALYSIS.md「不建议照搬」）。
 
 Widget _app(
   String schema,

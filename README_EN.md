@@ -69,11 +69,11 @@ Component types not recognized here are taken over by upstream integration libra
 
 ## Formily Alignment
 
-Full API reference (all public classes / methods / protocol keys / component list, with signatures and examples): [API_REFERENCE.md](docs/API_REFERENCE.md).
-Implementation principles & architecture (render pipeline / value flow / composition & nesting / reaction engine / validation / FAQ): [WIKI.md](docs/WIKI.md).
-Item-by-item comparison with Formily 2.x, gap layering and the completion roadmap (P0/P1/P2): [FORMILY_GAP_ANALYSIS.md](docs/FORMILY_GAP_ANALYSIS.md).
-Protocol layer (x-validator / display-pattern / x-content / x-value) implementation & test results: [TEST_REPORT_PROTOCOL_LAYER.md](docs/TEST_REPORT_PROTOCOL_LAYER.md).
-Structural alignment (FormPath / Form-model API / ReactionEngine / lifecycle Effects / array operations / warning-level validation) results: [FORMILY_ALIGNMENT_REPORT.md](docs/FORMILY_ALIGNMENT_REPORT.md).
+Full API reference (all public classes / methods / protocol keys / component list, with signatures and examples): [API_REFERENCE.md](doc/API_REFERENCE.md).
+Implementation principles & architecture (render pipeline / value flow / composition & nesting / reaction engine / validation / FAQ): [WIKI.md](doc/WIKI.md).
+Item-by-item comparison with Formily 2.x, gap layering and the completion roadmap (P0/P1/P2): [FORMILY_GAP_ANALYSIS.md](doc/FORMILY_GAP_ANALYSIS.md).
+Protocol layer (x-validator / display-pattern / x-content / x-value) implementation & test results: [TEST_REPORT_PROTOCOL_LAYER.md](doc/TEST_REPORT_PROTOCOL_LAYER.md).
+Structural alignment (FormPath / Form-model API / ReactionEngine / lifecycle Effects / array operations / warning-level validation) results: [FORMILY_ALIGNMENT_REPORT.md](doc/FORMILY_ALIGNMENT_REPORT.md).
 
 ## Example (example/)
 
