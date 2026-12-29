@@ -1,8 +1,12 @@
 # dform_core
 
+[English](./README_EN.md) | 简体中文
+
 Schema 驱动的 Flutter 动态表单引擎核心库。承载与业务无关的表单能力：Schema 解析、组件映射、状态管理、字段联动、同步/异步校验与主题管理。
 
 > 本库为 [ecp_dform_app](https://gitee.com/kitman/ecp_dform_app) 3.0 架构重构（核心库抽离）的产物，设计规则与背景见其 `docs/OPTIMIZATION.md` 第六章。
+>
+> 组件与主题层已拆分至 [dform_mobile](https://github.com/kitman1455/dform_mobile)（移动端实现）；自 2.0.0 起 core 将只保留引擎与协议。过渡契约（`DFormFeedback` / `DFormLocalizations` / 容器节点 mapper 直通）已于 1.0.0-dev.7 落地。
 
 ## 设计原则
 
@@ -83,3 +87,14 @@ final data = controller.value;
 | 生命周期 Effects | 表单/字段事件实时订阅，输入与程序赋值事件区分 |
 
 运行：`cd example && fvm flutter run`；行为回归：`fvm flutter test`（5 个用例）。
+
+## 相关仓库
+
+| 仓库 | 角色 |
+|---|---|
+| [dform_mobile](https://github.com/kitman1455/dform_mobile) | 移动端组件实现层：22 字段 / 10 布局 / 16 弹层（Gitee 同步仓库 [→](https://gitee.com/kitman/dform_mobile)） |
+| 本仓库 Gitee 镜像 | [gitee.com/kitman/dform_core](https://gitee.com/kitman/dform_core) |
+
+## License
+
+[Apache-2.0](./LICENSE) © 2026 kitman
