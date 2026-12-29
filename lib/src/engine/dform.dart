@@ -297,6 +297,13 @@ class DFormState extends State<DForm> {
           widgets.addAll(_buildChildren(children));
           continue;
         }
+        // 实现层可接管容器渲染（dform_mobile 的数组卡片 / 子表单）：
+        // mapperFactory 返回非 null 时优先使用，否则回退默认嵌套字段
+        final custom = widget.mapperFactory?.mapperWidget(item);
+        if (custom != null) {
+          widgets.add(_keyed(item, custom));
+          continue;
+        }
         if (isObjectContainer) {
           widgets.add(_keyed(item, DFormNestedFormField(
             formItem: item,

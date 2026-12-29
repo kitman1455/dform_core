@@ -1,3 +1,11 @@
+## 1.0.0-dev.7
+
+* [契约][去 UI 化准备] 新增 `DFormFeedback` 提示通道（`instance` + `showMessage`）：引擎不再直接依赖 `DFormInteractions` 展示失败提示；未安装时回退旧实现，存量行为不变。
+* [契约][去 UI 化准备] 新增 `DFormLocalizations`（纯文案 InheritedWidget）：`DFormScopeState.strings` 优先从这里取，未注册再回退 `DFormThemeData.strings`。
+* [契约][去 UI 化准备] `DFormStrings` 从 `dform_theme.dart` 拆到独立 `model/strings.dart`（原路径经 export 保持可用）：为 2.0.0 移除组件与主题做准备，校验器不再需要主题文件。
+* [导出] `dform_core.dart` 新增导出 `strings.dart` / `dform_feedback.dart` / `dform_localizations.dart`。
+* [测试] 既有 69 用例全部回归通过；`dart analyze` 无告警。
+
 ## 1.0.0-dev.6
 
 * [发布] example 源码（lib/test/pubspec.yaml/README）随包发布，pub.dev 包页可展示 Examples；android/ios 平台脚手架与 pubspec.lock 仍不随包，避免消费者下载死重。

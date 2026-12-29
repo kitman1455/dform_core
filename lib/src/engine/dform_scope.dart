@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/dform_theme.dart';
 import 'dform_controller.dart';
+import 'dform_localizations.dart';
 import 'dform_effects.dart';
 import 'field_binding.dart';
 
@@ -61,9 +62,16 @@ class DFormScopeState {
   BuildContext? hostContext;
 
   ///当前文案表
+  ///
+  ///优先级：DFormLocalizations（纯文案注入）> DFormThemeData（旧版，迁移期保留）
+  ///> 默认文案。
   DFormStrings get strings {
     final context = hostContext;
     if (context != null && context.mounted) {
+      final localized = DFormLocalizations.maybeStringsOf(context);
+      if (localized != null) {
+        return localized;
+      }
       return DFormThemeData.of(context).strings;
     }
     return const DFormStrings();

@@ -8,12 +8,15 @@ library dform_core;
 // model
 export 'src/model/constants.dart';
 export 'src/model/form_item.dart';
+export 'src/model/strings.dart';
 export 'src/model/form_reaction.dart';
 export 'src/model/validator_rule.dart';
 
 // engine
 export 'src/engine/dform.dart';
 export 'src/engine/dform_effects.dart';
+export 'src/engine/dform_feedback.dart';
+export 'src/engine/dform_localizations.dart';
 export 'src/engine/form_path.dart';
 export 'src/engine/dform_controller.dart';
 export 'src/engine/dform_scope.dart';

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../model/form_item.dart';
 import '../theme/dform_interactions.dart';
+import 'dform_feedback.dart';
 import 'dform_scope.dart';
 import 'field_binding.dart';
 import 'form_path.dart';
@@ -365,7 +366,14 @@ class DFormController {
     if (showMessage && context != null && context.mounted) {
       final strings = _scope?.strings;
       if (strings != null) {
-        DFormInteractions.instance.showMessage(context, strings.checkPrompt);
+        final message = strings.checkPrompt;
+        final feedback = DFormFeedback.instance;
+        if (feedback != null) {
+          feedback.showMessage(context, message);
+        } else {
+          // 过渡期回退：实现层尚未安装 DFormFeedback 时保持旧行为
+          DFormInteractions.instance.showMessage(context, message);
+        }
       }
     }
     if (scrollToError) {
